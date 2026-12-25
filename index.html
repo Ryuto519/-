@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4麻 精算アプリ（30,000点返し / ウマ10-20 / 履歴保存）</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #10b981;
+    --danger: #ef4444;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .container { max-width: 680px; margin: 0 auto; }
+  h1 { font-size: 1.2rem; margin: 0 0 10px; text-align: center; }
+  .badge-bar {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .rule-badge {
+    font-size: 0.78rem;
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: bold;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 0.88rem;
+    font-weight: bold;
+    color: var(--muted);
+    margin: 0 0 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .save-note {
+    font-size: 0.74rem;
+    color: #34d399;
+    font-weight: normal;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  label {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  input, select {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #0f172a;
+    color: var(--text);
+    font-size: 1rem;
+  }
+  .player-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1.2fr 0.8fr;
+    gap: 8px;
+    align-items: end;
+    margin-bottom: 10px;
+  }
+  .player-row:last-child { margin-bottom: 0; }
+  .status {
+    font-size: 0.85rem;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+    text-align: center;
+    font-weight: bold;
+  }
+  .status.ok { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+  .status.ng { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  th, td {
+    padding: 8px 4px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-size: 0.75rem; }
+  .plus { color: #34d399; font-weight: bold; }
+  .minus { color: #f87171; font-weight: bold; }
+  .rank-badge {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    line-height: 20px;
+    text-align: center;
+    border-radius: 50%;
+    background: #334155;
+    font-size: 0.75rem;
+    margin-right: 4px;
+  }
+  .rank-1 { background: #eab308; color: #0f172a; font-weight: bold; }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  button {
+    flex: 1;
+    min-width: 120px;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #0f172a;
+    font-weight: bold;
+    font-size: 0.92rem;
+    cursor: pointer;
+  }
+  button.secondary { background: #334155; color: var(--text); }
+  button.danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .history-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 10px;
+    background: #0f172a;
+  }
+  .history-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .mini-del {
+    flex: 0 0 auto;
+    min-width: auto;
+    padding: 4px 8px;
+    font-size: 0.75rem;
+  }
+  .history-scores {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px 10px;
+    font-size: 0.82rem;
+  }
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    padding: 12px 0;
+  }
+  @media (max-width: 520px) {
+    .history-scores { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🀄 4麻 精算アプリ</h1>
+  <div class="badge-bar">
+    <span class="rule-badge">25,000点持ち / 30,000点返し</span>
+    <span class="rule-badge">オカ +20</span>
+    <span class="rule-badge">ウマ 10 - 20</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>レート・端数設定</span>
+      <span class="save-note" id="saveIndicator">localStorage自動保存ON</span>
+    </div>
+    <div class="grid-3">
+      <div>
+        <label>レート (1000点)</label>
+        <select id="rate" onchange="onSettingChange()">
+          <option value="0">ノーレート</option>
+          <option value="20">テンニ (20円)</option>
+          <option value="30">テンサン (30円)</option>
+          <option value="50" selected>テンゴ (50円)</option>
+          <option value="100">テンピン (100円)</option>
+        </select>
+      </div>
+      <div>
+        <label>端数処理</label>
+        <select id="rounding" onchange="onSettingChange()">
+          <option value="goshonyu" selected>五捨六入</option>
+          <option value="exact">そのまま</option>
+          <option value="round">四捨五入</option>
+        </select>
+      </div>
+      <div>
+        <label>チップ1枚（円）</label>
+        <input type="number" id="chipRate" value="100" step="50" onchange="onSettingChange()">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">プレイヤー入力（合計 100,000点）</div>
+    <div class="player-row">
+      <div><label>東</label><input type="text" class="p-name" value="Aさん" oninput="onInputChange()"></div>
+      <div><label>持ち点</label><input type="number" class="p-score" value="42400" step="100" oninput="onInputChange()"></div>
+      <div><label>チップ±</label><input type="number" class="p-chip" value="0" step="1" oninput="onInputChange()"></div>
+    </div>
+    <div class="player-row">
+      <div><label>南</label><input type="text" class="p-name" value="Bさん" oninput="onInputChange()"></div>
+      <div><label>持ち点</label><input type="number" class="p-score" value="28600" step="100" oninput="onInputChange()"></div>
+      <div><label>チップ±</label><input type="number" class="p-chip" value="0" step="1" oninput="onInputChange()"></div>
+    </div>
+    <div class="player-row">
+      <div><label>西</label><input type="text" class="p-name" value="Cさん" oninput="onInputChange()"></div>
+      <div><label>持ち点</label><input type="number" class="p-score" value="19800" step="100" oninput="onInputChange()"></div>
+      <div><label>チップ±</label><input type="number" class="p-chip" value="0" step="1" oninput="onInputChange()"></div>
+    </div>
+    <div class="player-row">
+      <div><label>北</label><input type="text" class="p-name" value="Dさん" oninput="onInputChange()"></div>
+      <div><label>持ち点</label><input type="number" class="p-score" value="9200" step="100" oninput="onInputChange()"></div>
+      <div><label>チップ±</label><input type="number" class="p-chip" value="0" step="1" oninput="onInputChange()"></div>
+    </div>
+    <div id="sumStatus" class="status ok"></div>
+    <div class="btn-row">
+      <button id="recordBtn" onclick="recordGame()">この結果を半荘履歴に記録</button>
+      <button class="secondary" onclick="resetScores()">25,000点にリセット</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">精算結果（ウマ10-20・オカ込・同点は起家優先）</div>
+    <table>
+      <thead>
+        <tr>
+          <th>順位 / 名前</th>
+          <th>素点</th>
+          <th>Pt(ウマ込)</th>
+          <th>チップ</th>
+          <th>収支(円)</th>
+        </tr>
+      </thead>
+      <tbody id="resultBody"></tbody>
+    </table>
+    <div id="zeroCheck" class="status ok"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span id="totalTitle">トータル収支（0半荘）</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>名前</th>
+          <th>平均着順</th>
+          <th>累計Pt</th>
+          <th>累計チップ</th>
+          <th>累計収支(円)</th>
+        </tr>
+      </thead>
+      <tbody id="totalBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>半荘履歴</span>
+      <span class="save-note" id="historyCount">0件</span>
+    </div>
+    <div id="historyList"></div>
+    <div class="btn-row">
+      <button class="secondary" onclick="exportJson()">JSON書き出し</button>
+      <button class="secondary" onclick="document.getElementById('importFile').click()">JSON読み込み</button>
+      <button class="danger" onclick="clearHistory()">履歴を全削除</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importJson(event)">
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'yonma_30k_10_20_state_v1';
+const RETURN_PTS = 30000;
+const UMAS = [20, 10, -10, -20]; // ウマ10-20固定
+
+let state = {
+  rate: 50,
+  rounding: 'goshonyu',
+  chipRate: 100,
+  players: [
+    { name: 'Aさん', score: 42400, chip: 0 },
+    { name: 'Bさん', score: 28600, chip: 0 },
+    { name: 'Cさん', score: 19800, chip: 0 },
+    { name: 'Dさん', score: 9200, chip: 0 }
+  ],
+  history: []
+};
+
+function roundPoint(val, mode) {
+  const sign = val < 0 ? -1 : 1;
+  const abs = Math.abs(val);
+  const intPart = Math.floor(abs);
+  const dec = abs - intPart;
+  if (mode === 'exact') return Math.round(val * 10) / 10;
+  if (mode === 'round') return Math.round(val);
+  // 五捨六入
+  if (dec > 0.50001) return sign * (intPart + 1);
+  return sign * intPart;
+}
+
+function fmtSigned(num, suffix = '') {
+  const rounded = Math.round(num * 10) / 10;
+  const sign = rounded > 0 ? '+' : '';
+  return `${sign}${rounded.toLocaleString()}${suffix}`;
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const el = document.getElementById('saveIndicator');
+    const now = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    el.textContent = `保存済 (${now})`;
+  } catch (e) {
+    document.getElementById('saveIndicator').textContent = '保存エラー';
+  }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      state.rate = Number(parsed.rate ?? 50);
+      state.rounding = parsed.rounding || 'goshonyu';
+      state.chipRate = Number(parsed.chipRate ?? 100);
+      if (Array.isArray(parsed.players) && parsed.players.length === 4) {
+        state.players = parsed.players.map((p, i) => ({
+          name: String(p.name ?? `プレイヤー${i + 1}`),
+          score: Number(p.score ?? 25000),
+          chip: Number(p.chip ?? 0)
+        }));
+      }
+      if (Array.isArray(parsed.history)) {
+        state.history = parsed.history;
+      }
+    }
+  } catch (e) {
+    // 破損時は初期値のまま
+  }
+}
+
+function applyStateToInputs() {
+  document.getElementById('rate').value = String(state.rate);
+  document.getElementById('rounding').value = state.rounding;
+  document.getElementById('chipRate').value = String(state.chipRate);
+
+  const nameEls = document.querySelectorAll('.p-name');
+  const scoreEls = document.querySelectorAll('.p-score');
+  const chipEls = document.querySelectorAll('.p-chip');
+  state.players.forEach((p, i) => {
+    nameEls[i].value = p.name;
+    scoreEls[i].value = p.score;
+    chipEls[i].value = p.chip;
+  });
+}
+
+function syncInputsToState() {
+  state.rate = Number(document.getElementById('rate').value);
+  state.rounding = document.getElementById('rounding').value;
+  state.chipRate = Number(document.getElementById('chipRate').value) || 0;
+
+  const nameEls = document.querySelectorAll('.p-name');
+  const scoreEls = document.querySelectorAll('.p-score');
+  const chipEls = document.querySelectorAll('.p-chip');
+  state.players = [0, 1, 2, 3].map(i => ({
+    name: nameEls[i].value || 'プレイヤー',
+    score: Number(scoreEls[i].value) || 0,
+    chip: Number(chipEls[i].value) || 0
+  }));
+}
+
+function computeSettlement(playersInput, rate, rounding, chipRate) {
+  const totalScore = playersInput.reduce((a, b) => a + b.score, 0);
+  const ranked = playersInput
+    .map((p, idx) => ({ idx, name: p.name, score: p.score, chip: p.chip }))
+    .sort((a, b) => b.score - a.score || a.idx - b.idx);
+
+  let otherSum = 0;
+  for (let i = 1; i < 4; i++) {
+    const rawPt = (ranked[i].score - RETURN_PTS) / 1000;
+    ranked[i].pt = roundPoint(rawPt, rounding) + UMAS[i];
+    otherSum += ranked[i].pt;
+  }
+  ranked[0].pt = Math.round((-otherSum) * 10) / 10;
+
+  let moneySum = 0;
+  ranked.forEach((p, i) => {
+    p.rank = i + 1;
+    p.money = Math.round(p.pt * rate + p.chip * chipRate);
+    moneySum += p.money;
+  });
+
+  return { totalScore, ranked, moneySum };
+}
+
+function renderCurrent() {
+  const { totalScore, ranked, moneySum } = computeSettlement(
+    state.players, state.rate, state.rounding, state.chipRate
+  );
+
+  const sumEl = document.getElementById('sumStatus');
+  const recordBtn = document.getElementById('recordBtn');
+  if (totalScore === 100000) {
+    sumEl.className = 'status ok';
+    sumEl.textContent = '合計点OK：100,000点';
+    recordBtn.disabled = false;
+  } else {
+    sumEl.className = 'status ng';
+    const diff = totalScore - 100000;
+    sumEl.textContent = `合計ずれ：${totalScore.toLocaleString()}点（${diff > 0 ? '+' : ''}${diff.toLocaleString()}）`;
+    recordBtn.disabled = true;
+  }
+
+  const tbody = document.getElementById('resultBody');
+  tbody.innerHTML = '';
+  ranked.forEach((p, rank) => {
+    const ptClass = p.pt > 0 ? 'plus' : (p.pt < 0 ? 'minus' : '');
+    const mClass = p.money > 0 ? 'plus' : (p.money < 0 ? 'minus' : '');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="rank-badge ${rank === 0 ? 'rank-1' : ''}">${p.rank}</span>${escapeHtml(p.name)}</td>
+      <td>${p.score.toLocaleString()}</td>
+      <td class="${ptClass}">${fmtSigned(p.pt)}</td>
+      <td>${fmtSigned(p.chip)}</td>
+      <td class="${mClass}">${fmtSigned(p.money, '円')}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const zeroEl = document.getElementById('zeroCheck');
+  if (totalScore === 100000) {
+    zeroEl.className = 'status ok';
+    zeroEl.textContent = `収支合計：${moneySum === 0 ? '±0円（OK）' : moneySum + '円（チップ合計を確認）'}`;
+  } else {
+    zeroEl.className = 'status ng';
+    zeroEl.textContent = '素点合計が100,000点になるよう修正してください';
+  }
+}
+
+function renderTotalsAndHistory() {
+  const count = state.history.length;
+  document.getElementById('totalTitle').textContent = `トータル収支（${count}半荘）`;
+  document.getElementById('historyCount').textContent = `${count}件`;
+
+  const statsMap = new Map();
+  state.players.forEach(p => {
+    if (!statsMap.has(p.name)) {
+      statsMap.set(p.name, { name: p.name, games: 0, rankSum: 0, pt: 0, chip: 0, money: 0 });
+    }
+  });
+
+  state.history.forEach(game => {
+    game.results.forEach(r => {
+      if (!statsMap.has(r.name)) {
+        statsMap.set(r.name, { name: r.name, games: 0, rankSum: 0, pt: 0, chip: 0, money: 0 });
+      }
+      const s = statsMap.get(r.name);
+      s.games += 1;
+      s.rankSum += r.rank;
+      s.pt = Math.round((s.pt + r.pt) * 10) / 10;
+      s.chip += r.chip;
+      s.money += r.money;
+    });
+  });
+
+  const totalBody = document.getElementById('totalBody');
+  totalBody.innerHTML = '';
+  const statsList = [...statsMap.values()].sort((a, b) => b.money - a.money || b.pt - a.pt);
+  statsList.forEach(s => {
+    const avgRank = s.games > 0 ? (s.rankSum / s.games).toFixed(2) : '-';
+    const ptClass = s.pt > 0 ? 'plus' : (s.pt < 0 ? 'minus' : '');
+    const mClass = s.money > 0 ? 'plus' : (s.money < 0 ? 'minus' : '');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escapeHtml(s.name)}</td>
+      <td>${avgRank}</td>
+      <td class="${ptClass}">${fmtSigned(s.pt)}</td>
+      <td>${fmtSigned(s.chip)}</td>
+      <td class="${mClass}">${fmtSigned(s.money, '円')}</td>
+    `;
+    totalBody.appendChild(tr);
+  });
+
+  const listEl = document.getElementById('historyList');
+  if (count === 0) {
+    listEl.innerHTML = '<div class="empty">まだ半荘履歴はありません。「この結果を半荘履歴に記録」を押して追加してください。</div>';
+    return;
+  }
+
+  listEl.innerHTML = '';
+  state.history.forEach((game, idx) => {
+    const num = count - idx;
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    const itemsHtml = game.results.map(r => {
+      const mClass = r.money > 0 ? 'plus' : (r.money < 0 ? 'minus' : '');
+      return `<div>${r.rank}位 ${escapeHtml(r.name)}：${r.score.toLocaleString()}点 / <span class="${mClass}">${fmtSigned(r.money, '円')}</span></div>`;
+    }).join('');
+    div.innerHTML = `
+      <div class="history-head">
+        <span>第${num}戦（${escapeHtml(game.date)}・テン${game.rate || 'ノー'}）</span>
+        <button class="danger mini-del" onclick="deleteGame('${game.id}')">削除</button>
+      </div>
+      <div class="history-scores">${itemsHtml}</div>
+    `;
+    listEl.appendChild(div);
+  });
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function onInputChange() {
+  syncInputsToState();
+  renderCurrent();
+  renderTotalsAndHistory();
+  saveState();
+}
+
+function onSettingChange() {
+  syncInputsToState();
+  renderCurrent();
+  saveState();
+}
+
+function resetScores() {
+  state.players.forEach(p => { p.score = 25000; p.chip = 0; });
+  applyStateToInputs();
+  renderCurrent();
+  saveState();
+}
+
+function recordGame() {
+  syncInputsToState();
+  const { totalScore, ranked } = computeSettlement(
+    state.players, state.rate, state.rounding, state.chipRate
+  );
+  if (totalScore !== 100000) return;
+
+  const now = new Date();
+  const dateStr = now.toLocaleString('ja-JP', {
+    month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
+  });
+
+  state.history.unshift({
+    id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    date: dateStr,
+    rate: state.rate,
+    rounding: state.rounding,
+    chipRate: state.chipRate,
+    results: ranked.map(r => ({
+      rank: r.rank,
+      name: r.name,
+      score: r.score,
+      pt: r.pt,
+      chip: r.chip,
+      money: r.money
+    }))
+  });
+
+  renderTotalsAndHistory();
+  saveState();
+}
+
+function deleteGame(id) {
+  state.history = state.history.filter(g => g.id !== id);
+  renderTotalsAndHistory();
+  saveState();
+}
+
+function clearHistory() {
+  if (state.history.length === 0) return;
+  if (!confirm('半荘履歴をすべて削除しますか？')) return;
+  state.history = [];
+  renderTotalsAndHistory();
+  saveState();
+}
+
+function exportJson() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `mahjong_history_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importJson(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result));
+      if (!parsed || !Array.isArray(parsed.history)) {
+        alert('不正なJSONファイルです。');
+        return;
+      }
+      state = {
+        rate: Number(parsed.rate ?? state.rate),
+        rounding: parsed.rounding || state.rounding,
+        chipRate: Number(parsed.chipRate ?? state.chipRate),
+        players: Array.isArray(parsed.players) && parsed.players.length === 4
+          ? parsed.players
+          : state.players,
+        history: parsed.history
+      };
+      applyStateToInputs();
+      renderCurrent();
+      renderTotalsAndHistory();
+      saveState();
+      alert('JSONデータを読み込みました。');
+    } catch (e) {
+      alert('JSONの読み込みに失敗しました。');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+loadState();
+applyStateToInputs();
+renderCurrent();
+renderTotalsAndHistory();
+</script>
+</body>
+</html>
